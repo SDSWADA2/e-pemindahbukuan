@@ -7103,6 +7103,64 @@
     } else {
       initApp();
     }
+  
+    // === PENINGKATAN v3.4: Validasi Rekening/Billing & Indikator Kuota LocalStorage ===
+    function validateRekeningFormat(noRek, bankName = '') {
+      const clean = String(noRek || '').replace(/\D/g, '');
+      if (!clean) return { valid: false, msg: 'Nomor rekening kosong' };
+      const isBjatim = /jatim/i.test(bankName);
+      if (isBjatim && clean.length !== 10) {
+        return { valid: false, msg: `Rekening Bank Jatim umumnya 10 digit (saat ini ${clean.length} digit)` };
+      }
+      if (clean.length < 8 || clean.length > 20) {
+        return { valid: false, msg: `Panjang digit tidak wajar (${clean.length} digit)` };
+      }
+      return { valid: true, msg: '' };
+    }
+
+    function validateBillingCode(kode) {
+      const clean = String(kode || '').replace(/\D/g, '');
+      if (!clean) return { valid: false, msg: 'Kode billing kosong' };
+      if (clean.length !== 15) {
+        return { valid: false, msg: `Kode billing DJP harus 15 digit (saat ini ${clean.length} digit)` };
+      }
+      return { valid: true, msg: '' };
+    }
+
+    function getLocalStorageUsage() {
+      let totalBytes = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        const val = localStorage.getItem(key) || '';
+        totalBytes += (key.length + val.length) * 2;
+      }
+      const maxBytes = 5 * 1024 * 1024;
+      const usedKB = (totalBytes / 1024).toFixed(1);
+      const pct = Math.min(100, Math.round((totalBytes / maxBytes) * 100));
+      return { totalBytes, usedKB, pct };
+    }
+
+    function updateStorageIndicator() {
+      const { usedKB, pct } = getLocalStorageUsage();
+      let badge = document.getElementById('storageQuotaFloating');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'storageQuotaFloating';
+        badge.style.cssText = 'position:fixed;bottom:10px;right:12px;z-index:40;font-size:11px;padding:4px 10px;border-radius:9999px;background:rgba(15,23,42,0.82);color:#f8fafc;backdrop-filter:blur(4px);box-shadow:0 2px 6px rgba(0,0,0,0.18);pointer-events:none;font-family:system-ui,sans-serif;';
+        document.body.appendChild(badge);
+      }
+      const color = pct > 80 ? '#f87171' : pct > 60 ? '#fbbf24' : '#34d399';
+      badge.innerHTML = `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>Memori: ${usedKB} KB (${pct}%)`;
+    }
+
+    // Jalankan indikator kuota saat aplikasi siap & setiap kali ada klik simpan/perubahan
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(updateStorageIndicator, 300);
+    });
+    document.addEventListener('click', () => {
+      setTimeout(updateStorageIndicator, 250);
+    });
+
   </script>
 </body>
 </html>
